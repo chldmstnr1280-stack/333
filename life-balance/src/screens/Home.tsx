@@ -48,7 +48,7 @@ export function Home({ go, openDay }: { go: (t: Tab) => void; openDay: (d: strin
           <h1 className="text-[22px] font-bold mt-0.5 tracking-tight">{fmtDateFull(t)}</h1>
           {holidayName(t) && <div className="text-sm text-minus mt-0.5">{holidayName(t)}</div>}
         </div>
-        <button onClick={() => go('settings')} className="w-10 h-10 -mr-2 grid place-items-center text-muted" aria-label="설정"><Icon.gear /></button>
+        <button onClick={() => go('prefs')} className="w-10 h-10 -mr-2 grid place-items-center text-muted" aria-label="설정"><Icon.gear /></button>
       </header>
 
       {isEmpty && !st.settings.onboarded && (

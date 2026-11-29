@@ -11,7 +11,7 @@ import { ReportScreen } from './screens/Report';
 import { SettingsScreen } from './screens/Settings';
 import { today } from './lib/date';
 
-export type Tab = 'home' | 'calendar' | 'assets' | 'condition' | 'report' | 'settings';
+export type Tab = 'home' | 'calendar' | 'assets' | 'condition' | 'report' | 'prefs';
 const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
   { key: 'home', label: '홈', icon: <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /> },
   { key: 'calendar', label: '캘린더', icon: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></> },
@@ -21,8 +21,8 @@ const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
 ];
 
 const readHash = (): Tab => {
-  const h = location.hash.replace('#/', '') as Tab;
-  return ['home', 'calendar', 'assets', 'condition', 'report', 'settings'].includes(h) ? h : 'home';
+  const h = location.hash.replace(/^#\/?/, '') as Tab;
+  return ['home', 'calendar', 'assets', 'condition', 'report', 'prefs'].includes(h) ? h : 'home';
 };
 
 export default function App() {
@@ -49,7 +49,7 @@ export default function App() {
   }, [theme]);
 
   const go = (t: Tab) => {
-    if (location.hash !== `#/${t}`) location.hash = `#/${t}`;
+    if (location.hash !== `#${t}`) location.hash = t;
     setTab(t);
     window.scrollTo({ top: 0 });
   };
@@ -64,7 +64,7 @@ export default function App() {
         {tab === 'assets' && <Assets />}
         {tab === 'condition' && <ConditionScreen />}
         {tab === 'report' && <ReportScreen />}
-        {tab === 'settings' && <SettingsScreen back={() => go('home')} />}
+        {tab === 'prefs' && <SettingsScreen back={() => go('home')} />}
       </main>
 
       <button
