@@ -3,8 +3,23 @@ import { getState, snapshot } from '../data/store';
 import { catLabel, CAL_LABELS, SHIFT_STATUS_LABEL } from '../data/defaults';
 import { shiftPay } from './calc';
 import { today } from './date';
+import { toast } from '../components/sheet';
 
-export function download(name: string, content: string, mime: string) {
+type DownloadsApi = { save: (r: { filename: string; data: string | Blob }) => Promise<{ status: string }> };
+type ClaudeRuntime = { use?: (name: string) => Promise<unknown> };
+
+let dlApi: Promise<DownloadsApi | null> | null = null;
+/** claude.ai 아티팩트 안에서는 downloads 기능으로, 일반 브라우저에서는 링크 다운로드로 저장 */
+const getDownloads = () => {
+  if (!dlApi) {
+    const c = (window as unknown as { claude?: ClaudeRuntime }).claude;
+    dlApi = c?.use ? (c.use('downloads') as Promise<DownloadsApi | null>).catch(() => null) : Promise.resolve(null);
+  }
+  return dlApi;
+};
+if (typeof window !== 'undefined') setTimeout(() => void getDownloads(), 0);
+
+function anchorDownload(name: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -14,6 +29,23 @@ export function download(name: string, content: string, mime: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export async function download(name: string, content: string, mime: string) {
+  const inClaude = !!(window as unknown as { claude?: ClaudeRuntime }).claude?.use;
+  if (!inClaude) return anchorDownload(name, content, mime);
+  const api = await getDownloads();
+  if (!api) return toast('이 화면에서는 파일 저장을 쓸 수 없어요. 브라우저에서 열어 주세요.');
+  try {
+    await api.save({ filename: name, data: content });
+    toast('파일을 저장했어요');
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code === 'declined') toast('저장을 취소했어요');
+    else if (code === 'rate_limited') toast('잠시 후 다시 시도해 주세요');
+    else if (code === 'host_unavailable') toast('이 앱에서는 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.');
+    else toast('파일을 저장하지 못했어요');
+  }
 }
 
 export function exportJSON() {
