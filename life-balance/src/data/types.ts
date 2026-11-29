@@ -57,7 +57,8 @@ export interface WorkTemplate extends Base {
   punchInBonus: number; // 펀치인 예상액
   insDays: number; // 월 N번째 근무일에 보험료(국민연금·건강보험 등) 일괄 공제
   insLump: number; // N번째 근무일 일괄 공제액
-  insPerDay: number; // N번째 이후 근무일마다 공제액
+  insPerDay: number; // N번째 이후 근무일마다 정액 공제
+  insRate: number; // N번째 이후 근무일마다 일급 대비 공제율(%) — 국민연금+건강+장기요양
   color?: string;
 }
 

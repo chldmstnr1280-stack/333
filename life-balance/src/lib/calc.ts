@@ -32,10 +32,10 @@ export function monthRank(shifts: Shift[], s: Shift) {
 }
 
 /** 월 근무일수 기준 보험료 공제: N번째 근무일에 일괄, 이후 근무일마다 */
-export function insuranceFor(t: WorkTemplate, rank: number) {
+export function insuranceFor(t: WorkTemplate, rank: number, taxable: number) {
   const d = t.insDays || 0;
   if (!d || rank < d) return 0;
-  return rank === d ? t.insLump || 0 : t.insPerDay || 0;
+  return rank === d ? t.insLump || 0 : (t.insPerDay || 0) + Math.round((taxable * (t.insRate || 0)) / 100);
 }
 
 /** rank를 주면 월 보험료 공제까지 반영 (shifts 전체를 넘기면 자동 계산) */
@@ -50,7 +50,7 @@ export function shiftPay(s: Shift, t: WorkTemplate | undefined, ctx?: Shift[] | 
   const deduction = Math.round((taxable * (t.deductionRate || 0)) / 100) + (s.extraDeduction || 0);
   const minutes = Math.max(0, spanMinutes(t.start, t.end) - t.breakMinutes) + otMin;
   const insRank = typeof ctx === 'number' ? ctx : ctx ? monthRank(ctx, s) : 0;
-  const insurance = insRank ? insuranceFor(t, insRank) : 0;
+  const insurance = insRank ? insuranceFor(t, insRank, taxable) : 0;
   return { base: t.baseDaily, overtime, holiday, incentive, allowance, deduction, insurance, insRank, net: taxable + allowance - deduction - insurance, minutes, overtimeMinutes: otMin };
 }
 
@@ -356,7 +356,8 @@ export function simulate(t: WorkTemplate, inp: SimInput) {
   const weekly = t.weeklyHolidayPay * weeks;
   const punch = days >= t.punchInDays ? t.punchInBonus : 0;
   const allowance = (t.transport + t.meal) * days;
-  const insurance = t.insDays && days >= t.insDays ? (t.insLump || 0) + (days - t.insDays) * (t.insPerDay || 0) : 0;
+  const avgDaily = days ? (base + overtime) / days : 0;
+  const insurance = t.insDays && days >= t.insDays ? (t.insLump || 0) + (days - t.insDays) * ((t.insPerDay || 0) + Math.round((avgDaily * (t.insRate || 0)) / 100)) : 0;
   const deduction = Math.round(((base + overtime) * (t.deductionRate || 0)) / 100) + insurance;
   const work = base + overtime + weekly + punch + allowance - deduction;
   const income = work + inp.otherIncome;

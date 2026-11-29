@@ -45,12 +45,13 @@ export function TemplateForm({ tpl, onDone }: { tpl?: WorkTemplate; onDone: () =
           <div className="text-sm font-medium">월 보험료 공제</div>
           <p className="text-xs text-muted mt-0.5">한 달에 정해진 일수 이상 일하면 그 근무일 급여에서 보험료가 빠지고, 이후 근무일에도 보험료가 빠지는 경우에 사용하세요.</p>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Field label="몇 번째 근무일"><NumInput value={t.insDays} onChange={(v) => p({ insDays: n(v) })} suffix="일" /></Field>
           <Field label="그날 공제액"><MoneyInput value={t.insLump} onChange={(v) => p({ insLump: v })} /></Field>
-          <Field label="이후 1일당"><MoneyInput value={t.insPerDay} onChange={(v) => p({ insPerDay: v })} /></Field>
+          <Field label="이후 공제율" hint="국민연금 4.75 + 건강 3.595 + 장기요양 0.47"><NumInput value={t.insRate} onChange={(v) => p({ insRate: n(v) })} step={0.01} suffix="%" /></Field>
+          <Field label="이후 1일 정액"><MoneyInput value={t.insPerDay} onChange={(v) => p({ insPerDay: v })} /></Field>
         </div>
-        <p className="text-[11px] text-faint">0일로 두면 사용하지 않아요.</p>
+        <p className="text-[11px] text-faint">고용보험 0.9%는 위 ‘공제율(보험·세금)’로 첫날부터 매일 빠져요. 근무일을 0으로 두면 월 보험료 공제를 쓰지 않아요.</p>
       </div>
       <p className="text-[11px] text-faint">모든 금액은 예상치이며 실제 지급 조건에 맞게 수정하세요.</p>
       <PrimaryButton onClick={save}>저장</PrimaryButton>

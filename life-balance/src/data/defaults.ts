@@ -92,7 +92,7 @@ export const makeDefaultTemplate = (): WorkTemplate => ({
   holidayBonus: 0,
   transport: 0,
   meal: 0,
-  deductionRate: 0,
+  deductionRate: 0.9,
   weeklyHolidayPay: 80000,
   weeklyMinDays: 5,
   punchInDays: 15,
@@ -100,6 +100,7 @@ export const makeDefaultTemplate = (): WorkTemplate => ({
   insDays: 8,
   insLump: 60000,
   insPerDay: 0,
+  insRate: 8.82,
   color: '#5F7D66',
 });
 
