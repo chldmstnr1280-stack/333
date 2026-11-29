@@ -44,7 +44,8 @@ export function ShiftForm({ shift, dates, onDone }: { shift?: Shift; dates: stri
     extraDeduction,
     memo: memo.trim() || undefined,
   };
-  const pay = useMemo(() => shiftPay({ ...draft, status: status === 'canceled' ? 'planned' : status }, tpl), [JSON.stringify(draft), tpl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allShifts = useStore((s) => s.shifts);
+  const pay = useMemo(() => shiftPay({ ...draft, status: status === 'canceled' ? 'planned' : status }, tpl, allShifts), [JSON.stringify(draft), tpl, allShifts]); // eslint-disable-line react-hooks/exhaustive-deps
   const settled = shift ? settledKeys(txs).has(`shift:${shift.id}`) : false;
   const settleTx = shift ? txs.find((t) => t.settles?.includes(`shift:${shift.id}`)) : undefined;
 
@@ -127,6 +128,8 @@ export function ShiftForm({ shift, dates, onDone }: { shift?: Shift; dates: stri
         {pay.incentive > 0 && <div className="flex justify-between"><span className="text-muted">인센티브</span><span className="tabular-nums">{won(pay.incentive)}</span></div>}
         {pay.allowance > 0 && <div className="flex justify-between"><span className="text-muted">교통비·식비</span><span className="tabular-nums">{won(pay.allowance)}</span></div>}
         {pay.deduction > 0 && <div className="flex justify-between"><span className="text-muted">공제</span><span className="tabular-nums text-minus">−{won(pay.deduction)}</span></div>}
+        {pay.insurance > 0 && <div className="flex justify-between"><span className="text-muted">보험료 (이번 달 {pay.insRank}번째 근무)</span><span className="tabular-nums text-minus">−{won(pay.insurance)}</span></div>}
+        {pay.insRank > 0 && pay.insRank < tpl.insDays && tpl.insLump > 0 && <div className="text-[11px] text-faint">이번 달 {pay.insRank}번째 근무 · {tpl.insDays}번째 근무일에 보험료 {won(tpl.insLump)} 공제 예정</div>}
         <div className="flex justify-between pt-1.5 mt-1 border-t border-line/70 font-semibold"><span>예상 수령액{dates.length > 1 && !shift ? ' (1일)' : ''}</span><span className="tabular-nums">{status === 'canceled' ? '0원' : won(pay.net)}</span></div>
         <div className="flex justify-between text-xs text-muted"><span>실 근무시간</span><span>{hours(pay.minutes)}</span></div>
         <p className="text-[11px] text-faint pt-1">예상 금액이며 실제 급여와 다를 수 있습니다. 주휴수당·펀치인은 주/월 단위로 별도 집계됩니다.</p>

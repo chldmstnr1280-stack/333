@@ -83,6 +83,8 @@ export async function restore(snap: DataSnapshot) {
   };
   for (const c of COLLECTIONS) if (!Array.isArray(clean[c])) (clean as unknown as Record<string, unknown[]>)[c] = [];
   if (!clean.templates.length) clean.templates = [makeDefaultTemplate()];
+  const def = makeDefaultTemplate();
+  clean.templates = clean.templates.map((t) => ({ ...t, insDays: t.insDays ?? def.insDays, insLump: t.insLump ?? def.insLump, insPerDay: t.insPerDay ?? def.insPerDay }));
   await replaceAll(clean);
   set({ ...clean, ready: true });
 }
@@ -135,7 +137,8 @@ export async function init() {
     const data = await loadAll();
     const settings = { ...makeDefaultSettings(), ...(data.settings ?? {}) };
     settings.colors = { ...makeDefaultSettings().colors, ...(data.settings?.colors ?? {}) };
-    const templates = data.templates?.length ? data.templates : [makeDefaultTemplate()];
+    const def = makeDefaultTemplate();
+    const templates = (data.templates?.length ? data.templates : [def]).map((t) => ({ ...t, insDays: t.insDays ?? def.insDays, insLump: t.insLump ?? def.insLump, insPerDay: t.insPerDay ?? def.insPerDay }));
     set({
       ready: true,
       events: data.events ?? [],
@@ -147,7 +150,7 @@ export async function init() {
       conditions: data.conditions ?? [],
       settings,
     });
-    if (!data.templates?.length) void putItems('templates', templates);
+    void putItems('templates', templates);
     if (!data.settings) void putSettings(settings);
   } catch (e) {
     console.error(e);

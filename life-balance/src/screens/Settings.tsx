@@ -34,7 +34,7 @@ export function SettingsScreen({ back }: { back: () => void }) {
               <Row
                 key={t.id}
                 left={<>{t.name}{s.defaultTemplateId === t.id && <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-sage-soft">기본</span>}</>}
-                sub={`${t.start}~${t.end} · 일급 ${won(t.baseDaily)} · 연장 ${won(t.overtimePay)} · 주휴 ${won(t.weeklyHolidayPay)} · 펀치인 ${won(t.punchInBonus)}`}
+                sub={`${t.start}~${t.end} · 일급 ${won(t.baseDaily)} · 연장 ${won(t.overtimePay)} · 주휴 ${won(t.weeklyHolidayPay)} · 펀치인 ${won(t.punchInBonus)}${t.insDays ? ` · ${t.insDays}번째 근무일 보험료 ${won(t.insLump)}${t.insPerDay ? `, 이후 1일 ${won(t.insPerDay)}` : ''}` : ''}`}
                 onClick={() => openTemplate(t)}
               />
             ))}

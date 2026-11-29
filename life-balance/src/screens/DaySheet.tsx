@@ -51,7 +51,7 @@ export function DaySheet({ date }: { date: string }) {
         <Divided>
           {shifts.map((s) => {
             const tp = tpl.get(s.templateId);
-            const p = shiftPay(s, tp);
+            const p = shiftPay(s, tp, st.shifts);
             const isSettled = settled.has(`shift:${s.id}`);
             return (
               <Row

@@ -47,7 +47,7 @@ export function exportCSV(kind: 'transactions' | 'shifts' | 'conditions' | 'even
     rows = [['날짜', '템플릿', '상태', '연장근무', '공휴일', '예상 수령액', '근무시간(분)', '메모']];
     const tpl = new Map(st.templates.map((t) => [t.id, t]));
     st.shifts.filter((s) => inMonth(s.date)).sort((a, b) => a.date.localeCompare(b.date)).forEach((s) => {
-      const p = shiftPay(s, tpl.get(s.templateId));
+      const p = shiftPay(s, tpl.get(s.templateId), st.shifts);
       rows.push([s.date, tpl.get(s.templateId)?.name ?? '', SHIFT_STATUS_LABEL[s.status], s.overtime ? 'Y' : 'N', s.holiday ? 'Y' : 'N', p.net, p.minutes, s.memo ?? '']);
     });
   } else if (kind === 'conditions') {

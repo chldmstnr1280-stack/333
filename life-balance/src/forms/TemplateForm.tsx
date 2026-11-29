@@ -40,6 +40,18 @@ export function TemplateForm({ tpl, onDone }: { tpl?: WorkTemplate; onDone: () =
         <Field label="교통비(1회)"><MoneyInput value={t.transport} onChange={(v) => p({ transport: v })} /></Field>
         <Field label="식비(1회)"><MoneyInput value={t.meal} onChange={(v) => p({ meal: v })} /></Field>
       </div>
+      <div className="rounded-xl bg-sunken/60 p-3 space-y-3">
+        <div>
+          <div className="text-sm font-medium">월 보험료 공제</div>
+          <p className="text-xs text-muted mt-0.5">한 달에 정해진 일수 이상 일하면 그 근무일 급여에서 보험료가 빠지고, 이후 근무일에도 보험료가 빠지는 경우에 사용하세요.</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="몇 번째 근무일"><NumInput value={t.insDays} onChange={(v) => p({ insDays: n(v) })} suffix="일" /></Field>
+          <Field label="그날 공제액"><MoneyInput value={t.insLump} onChange={(v) => p({ insLump: v })} /></Field>
+          <Field label="이후 1일당"><MoneyInput value={t.insPerDay} onChange={(v) => p({ insPerDay: v })} /></Field>
+        </div>
+        <p className="text-[11px] text-faint">0일로 두면 사용하지 않아요.</p>
+      </div>
       <p className="text-[11px] text-faint">모든 금액은 예상치이며 실제 지급 조건에 맞게 수정하세요.</p>
       <PrimaryButton onClick={save}>저장</PrimaryButton>
       {tpl && getState().templates.length > 1 && (

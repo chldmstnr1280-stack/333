@@ -97,6 +97,9 @@ export const makeDefaultTemplate = (): WorkTemplate => ({
   weeklyMinDays: 5,
   punchInDays: 15,
   punchInBonus: 70000,
+  insDays: 8,
+  insLump: 60000,
+  insPerDay: 0,
   color: '#5F7D66',
 });
 

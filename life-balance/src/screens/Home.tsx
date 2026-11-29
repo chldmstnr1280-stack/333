@@ -68,7 +68,7 @@ export function Home({ go, openDay }: { go: (t: Tab) => void; openDay: (d: strin
             {todayShifts.map((s) => {
               const tp = tplMap.get(s.templateId);
               return (
-                <Row key={s.id} dot={colors.work} left={tp?.name ?? '근무'} sub={`${tp?.start}~${tp?.end} · ${SHIFT_STATUS_LABEL[s.status]}${s.overtime ? ' · 연장' : ''}`} right={<span className="text-muted text-sm">{won(shiftPay(s, tp).net)}</span>} onClick={() => openShift([t], s)} />
+                <Row key={s.id} dot={colors.work} left={tp?.name ?? '근무'} sub={`${tp?.start}~${tp?.end} · ${SHIFT_STATUS_LABEL[s.status]}${s.overtime ? ' · 연장' : ''}`} right={<span className="text-muted text-sm">{won(shiftPay(s, tp, st.shifts).net)}</span>} onClick={() => openShift([t], s)} />
               );
             })}
             {todayEvents.map((e) => (

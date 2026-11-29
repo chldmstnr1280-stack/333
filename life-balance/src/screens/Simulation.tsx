@@ -115,7 +115,8 @@ export function Simulation() {
             <div className="flex justify-between"><span>주휴수당 {r.weeks}주 (주 {tpl.weeklyMinDays}일 기준 추정)</span><span>{won(r.weekly)}</span></div>
             <div className="flex justify-between"><span>펀치인 ({tpl.punchInDays}일 이상)</span><span>{won(r.punch)}</span></div>
             {r.allowance > 0 && <div className="flex justify-between"><span>교통비·식비</span><span>{won(r.allowance)}</span></div>}
-            {r.deduction > 0 && <div className="flex justify-between"><span>공제</span><span>−{won(r.deduction)}</span></div>}
+            {r.insurance > 0 && <div className="flex justify-between"><span>보험료 ({tpl.insDays}일 이상 근무)</span><span>−{won(r.insurance)}</span></div>}
+            {r.deduction - r.insurance > 0 && <div className="flex justify-between"><span>기타 공제</span><span>−{won(r.deduction - r.insurance)}</span></div>}
             <div className="flex justify-between text-ink font-semibold pt-1"><span>근무 예상 수입</span><span>{won(r.work)}</span></div>
           </div>
         </Panel>

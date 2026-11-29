@@ -11,14 +11,35 @@ export interface ShiftPay {
   incentive: number;
   allowance: number; // 교통비+식비
   deduction: number;
+  insurance: number; // 월 근무일수에 따른 보험료 공제
+  insRank: number; // 이 근무가 이번 달 몇 번째 근무인지
   net: number;
   minutes: number; // 실 근무시간(분, 휴게 제외 + 연장)
   overtimeMinutes: number;
 }
 
-export const ZERO_PAY: ShiftPay = { base: 0, overtime: 0, holiday: 0, incentive: 0, allowance: 0, deduction: 0, net: 0, minutes: 0, overtimeMinutes: 0 };
+export const ZERO_PAY: ShiftPay = { base: 0, overtime: 0, holiday: 0, incentive: 0, allowance: 0, deduction: 0, insurance: 0, insRank: 0, net: 0, minutes: 0, overtimeMinutes: 0 };
 
-export function shiftPay(s: Shift, t: WorkTemplate | undefined): ShiftPay {
+/** 같은 달·같은 템플릿의 취소되지 않은 근무 중 몇 번째인지 (1부터) */
+export function monthRank(shifts: Shift[], s: Shift) {
+  const m = s.date.slice(0, 7);
+  let n = 1;
+  for (const x of shifts) {
+    if (x.id === s.id || x.status === 'canceled' || x.templateId !== s.templateId || !x.date.startsWith(m)) continue;
+    if (x.date < s.date || (x.date === s.date && x.id < s.id)) n++;
+  }
+  return n;
+}
+
+/** 월 근무일수 기준 보험료 공제: N번째 근무일에 일괄, 이후 근무일마다 */
+export function insuranceFor(t: WorkTemplate, rank: number) {
+  const d = t.insDays || 0;
+  if (!d || rank < d) return 0;
+  return rank === d ? t.insLump || 0 : t.insPerDay || 0;
+}
+
+/** rank를 주면 월 보험료 공제까지 반영 (shifts 전체를 넘기면 자동 계산) */
+export function shiftPay(s: Shift, t: WorkTemplate | undefined, ctx?: Shift[] | number): ShiftPay {
   if (!t || s.status === 'canceled') return ZERO_PAY;
   const otMin = s.overtime ? (s.overtimeMinutes ?? t.overtimeMinutes) : 0;
   const overtime = s.overtime ? (t.overtimeMinutes > 0 ? Math.round((t.overtimePay * otMin) / t.overtimeMinutes) : t.overtimePay) : 0;
@@ -28,7 +49,9 @@ export function shiftPay(s: Shift, t: WorkTemplate | undefined): ShiftPay {
   const taxable = t.baseDaily + overtime + holiday + incentive;
   const deduction = Math.round((taxable * (t.deductionRate || 0)) / 100) + (s.extraDeduction || 0);
   const minutes = Math.max(0, spanMinutes(t.start, t.end) - t.breakMinutes) + otMin;
-  return { base: t.baseDaily, overtime, holiday, incentive, allowance, deduction, net: taxable + allowance - deduction, minutes, overtimeMinutes: otMin };
+  const insRank = typeof ctx === 'number' ? ctx : ctx ? monthRank(ctx, s) : 0;
+  const insurance = insRank ? insuranceFor(t, insRank) : 0;
+  return { base: t.baseDaily, overtime, holiday, incentive, allowance, deduction, insurance, insRank, net: taxable + allowance - deduction - insurance, minutes, overtimeMinutes: otMin };
 }
 
 export type ExpectKind = 'shift' | 'weekly' | 'punch';
@@ -58,9 +81,9 @@ export function workExpectations(st: Pick<State, 'shifts' | 'templates' | 'trans
   for (const s of active) {
     if (s.date < from || s.date > to) continue;
     const t = tpl.get(s.templateId);
-    const p = shiftPay(s, t);
+    const p = shiftPay(s, t, st.shifts);
     const key = `shift:${s.id}`;
-    out.push({ key, kind: 'shift', date: s.date, amount: p.net, label: `${t?.name ?? '근무'} 일급`, category: 'salary', settled: settled.has(key), shift: s });
+    out.push({ key, kind: 'shift', date: s.date, amount: p.net, label: `${t?.name ?? '근무'} 일급${p.insurance ? ' (보험료 공제)' : ''}`, category: 'salary', settled: settled.has(key), shift: s });
   }
   // 주휴수당: 월~일 한 주 동안 템플릿별 근무일이 기준 이상일 때, 해당 주 일요일 기준
   const weeks = new Map<string, Set<string>>();
@@ -333,12 +356,13 @@ export function simulate(t: WorkTemplate, inp: SimInput) {
   const weekly = t.weeklyHolidayPay * weeks;
   const punch = days >= t.punchInDays ? t.punchInBonus : 0;
   const allowance = (t.transport + t.meal) * days;
-  const deduction = Math.round(((base + overtime) * (t.deductionRate || 0)) / 100);
+  const insurance = t.insDays && days >= t.insDays ? (t.insLump || 0) + (days - t.insDays) * (t.insPerDay || 0) : 0;
+  const deduction = Math.round(((base + overtime) * (t.deductionRate || 0)) / 100) + insurance;
   const work = base + overtime + weekly + punch + allowance - deduction;
   const income = work + inp.otherIncome;
   const expense = inp.fixedExpense + inp.livingExpense + inp.purchase;
   const end = inp.startCash + income - expense - inp.savings;
-  return { days, ot, base, overtime, weeks, weekly, punch, allowance, deduction, work, income, expense, end, monthNet: income - expense - inp.savings };
+  return { days, ot, base, overtime, weeks, weekly, punch, allowance, deduction, insurance, work, income, expense, end, monthNet: income - expense - inp.savings };
 }
 
 /** 지출+저축을 충당하는 최소 근무일 (연장근무 비율 유지) */
