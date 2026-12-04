@@ -1,0 +1,12 @@
+const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const today = () => fmt.format(new Date());
+const toUTC = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
+export const addDays = (d: string, n: number) => { const t = toUTC(d); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+export const weekday = (d: string) => toUTC(d).getUTCDay();
+export const mondayOf = (d: string) => addDays(d, -((weekday(d) + 6) % 7));
+export const addMonths = (m: string, n: number) => { const [y, mm] = m.split('-').map(Number); return new Date(Date.UTC(y, mm - 1 + n, 1)).toISOString().slice(0, 7); };
+export const monthEnd = (m: string) => { const [y, mm] = m.split('-').map(Number); return `${m}-${String(new Date(Date.UTC(y, mm, 0)).getUTCDate()).padStart(2, '0')}`; };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+export const fmtDate = (d: string) => { const [, m, dd] = d.split('-').map(Number); return `${m}월 ${dd}일 ${WD[weekday(d)]}요일`; };
+export const fmtShort = (d: string) => { const [, m, dd] = d.split('-').map(Number); return `${m}.${dd}`; };
+export const fmtMonth = (m: string) => `${Number(m.slice(0, 4))}년 ${Number(m.slice(5))}월`;
