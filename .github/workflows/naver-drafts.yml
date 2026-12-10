@@ -1,0 +1,37 @@
+name: 네이버 블로그 초안 생성
+
+on:
+  schedule:
+    - cron: "47 20 * * *"   # 매일 한국시간 오전 5시 47분
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "만들 초안 수"
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: naver-blog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 초안 작성
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python generate.py --count "${{ github.event.inputs.count || '1' }}"
+      - name: 초안 저장(커밋)
+        run: |
+          git config user.name "draft-bot"
+          git config user.email "draft-bot@users.noreply.github.com"
+          git add drafts topics.csv
+          git diff --cached --quiet || git commit -m "새 블로그 초안 $(date +%F)"
+          git push
