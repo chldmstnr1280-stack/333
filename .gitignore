@@ -1,2 +1,4 @@
 video/.work/
+video/.work_reels/
 video/__pycache__/
+video/*.mp4

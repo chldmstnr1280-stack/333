@@ -34,6 +34,27 @@ CAMS = {
     "sky": (1296, 145, 480),
     "lefttrees": (240, 260, 860),
 }
+# 릴스(세로 9:16)용 카메라: (중심x, 중심y, 보이는 폭)
+CAMS_V = {
+    "full": (700, 662, 410),
+    "lake": (330, 700, 470),
+    "yun": (275, 600, 460),
+    "river": (1300, 640, 440),
+    "boat": (1060, 600, 500),
+    "on": (1010, 660, 410),
+    "meet": (690, 662, 410),
+    "hands": (745, 660, 400),
+}
+MAXW, SUB_Y, HEAD_Y, END_DUR, FS = 1600, 1010, 110, 8.0, 1.0
+
+
+def use_reels():
+    global W, H, CAMS, MAXW, SUB_Y, HEAD_Y, END_DUR, FS
+    W, H = 1080, 1920
+    CAMS = CAMS_V
+    MAXW, SUB_Y, HEAD_Y, END_DUR, FS = 960, 1450, 330, 5.0, 1.15
+
+
 # 색 보정: (채도, 밝기, R, G, B 배율, 반짝임 세기)
 GRADES = {
     "warm": (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
@@ -69,7 +90,7 @@ def parse_script(path):
             if key == "pause":
                 segs.append(dict(kind="pause", text="", dur=float(val), **st))
             elif key == "end":
-                segs.append(dict(kind="end", text="", dur=8.0, **dict(st, cam="full", mode="story")))
+                segs.append(dict(kind="end", text="", dur=END_DUR, **dict(st, cam="full", mode="story")))
             else:
                 st[key] = val
             continue
@@ -168,6 +189,7 @@ def wrap(draw, text, font, maxw):
 
 def text_block(text, font_path, size, color, maxw, spacing=1.45, glow=(0, 0, 0), glow_r=10,
                glow_a=200, align="center"):
+    size = int(size * FS)
     font = ImageFont.truetype(font_path, size)
     tmp = ImageDraw.Draw(Image.new("L", (10, 10)))
     lines = wrap(tmp, text, font, maxw)
@@ -242,20 +264,20 @@ def layers_for(i):
     L = {}
     if seg["kind"] == "title":
         L["ep"] = text_block("16화", F_TITLE, 40, (255, 230, 170), 800, glow=(60, 30, 0), glow_r=8)
-        L["main"] = text_block(seg["text"], F_TITLE, 88, (255, 246, 225), 1600, glow=(70, 40, 10), glow_r=16, glow_a=230)
+        L["main"] = text_block(seg["text"], F_TITLE, 88, (255, 246, 225), MAXW, glow=(70, 40, 10), glow_r=16, glow_a=230)
         L["orn"] = text_block("───────  ♥  ───────", F_BODY, 34, (255, 215, 150), 1200, glow=(60, 30, 0), glow_r=6)
     elif seg["kind"] == "end":
-        L["main"] = text_block("몸속 나라의 작은 여행자들 3\n— 다시, 빛 쪽으로", F_TITLE, 60, (255, 246, 225), 1600, glow=(70, 40, 10), glow_r=14)
+        L["main"] = text_block("몸속 나라의 작은 여행자들 3\n— 다시, 빛 쪽으로", F_TITLE, 60, (255, 246, 225), MAXW, glow=(70, 40, 10), glow_r=14)
         L["sub"] = text_block("16화  끝", F_TITLE, 44, (255, 220, 160), 800, glow=(60, 30, 0), glow_r=10)
     elif seg["kind"] == "text":
         if seg["mode"] == "story":
-            L["main"] = text_block(seg["text"], F_SUB, 54, (255, 255, 250), 1600, glow=(20, 15, 30), glow_r=12, glow_a=235)
+            L["main"] = text_block(seg["text"], F_SUB, 54, (255, 255, 250), MAXW, glow=(20, 15, 30), glow_r=12, glow_a=235)
         elif seg["mode"] == "info":
-            L["main"] = text_block(seg["text"], F_SUB, 60, (255, 250, 238), 1500, spacing=1.6, glow=(30, 20, 30), glow_r=12, glow_a=200)
+            L["main"] = text_block(seg["text"], F_SUB, 60, (255, 250, 238), MAXW, spacing=1.6, glow=(30, 20, 30), glow_r=12, glow_a=200)
             if seg["header"]:
-                L["head"] = text_block("·  " + seg["header"] + "  ·", F_TITLE, 42, (255, 214, 140), 1600, glow=(50, 25, 0), glow_r=10)
+                L["head"] = text_block("·  " + seg["header"] + "  ·", F_TITLE, 42, (255, 214, 140), MAXW, glow=(50, 25, 0), glow_r=10)
         else:  # emph
-            L["main"] = text_block(seg["text"], F_TITLE, 80, (255, 240, 200), 1700, spacing=1.5, glow=(120, 60, 10), glow_r=22, glow_a=255)
+            L["main"] = text_block(seg["text"], F_TITLE, 80, (255, 240, 200), MAXW, spacing=1.5, glow=(120, 60, 10), glow_r=22, glow_a=255)
     if len(c) > 12:
         c.clear()
     c[i] = L
@@ -265,8 +287,8 @@ def layers_for(i):
 def crop(img, cam):
     cx, cy, w = cam
     sw, sh = img.size
-    w = min(w, sw, sh * 16 / 9)
-    h = w * 9 / 16
+    w = min(w, sw, sh * W / H)
+    h = w * H / W
     cx = min(max(cx, w / 2), sw - w / 2)
     cy = min(max(cy, h / 2), sh - h / 2)
     box = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
@@ -337,7 +359,7 @@ def render_frame(st):
     elif seg["kind"] == "text":
         m = L["main"]
         if seg["mode"] == "story":
-            composite(fr, m, (W - m.shape[1]) / 2, H - 70 - m.shape[0], a)
+            composite(fr, m, (W - m.shape[1]) / 2, SUB_Y - m.shape[0], a)
         elif seg["mode"] == "info":
             composite(fr, m, (W - m.shape[1]) / 2, (H - m.shape[0]) / 2 + 40, a)
             if "head" in L:
@@ -347,7 +369,7 @@ def render_frame(st):
                 same_prev = prev and prev["kind"] == "text" and prev["mode"] == "info" and prev["header"] == seg["header"]
                 same_next = nxt and nxt["kind"] == "text" and nxt["mode"] == "info" and nxt["header"] == seg["header"]
                 ha = min(1.0 if same_prev else lt / 0.5, 1.0 if same_next else rem / 0.45)
-                composite(fr, L["head"], (W - L["head"].shape[1]) / 2, 110, max(0.0, min(1.0, ha)))
+                composite(fr, L["head"], (W - L["head"].shape[1]) / 2, HEAD_Y, max(0.0, min(1.0, ha)))
         else:
             sc = 1.0
             composite(fr, m, (W - m.shape[1]) / 2, (H - m.shape[0]) / 2, a)
@@ -485,19 +507,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", type=float, default=0, help="앞부분 N초만 렌더")
     ap.add_argument("--start", type=float, default=0)
-    ap.add_argument("--out", default=os.path.join(HERE, "ep16.mp4"))
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--reels", action="store_true", help="세로 9:16 릴스 버전")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     args = ap.parse_args()
+    name = "ep16_reels" if args.reels else "ep16"
+    if args.reels:
+        use_reels()
+    args.out = args.out or os.path.join(HERE, name + ".mp4")
 
-    segs, total = parse_script(os.path.join(HERE, "ep16_script.txt"))
+    segs, total = parse_script(os.path.join(HERE, "ep16_reels.txt" if args.reels else "ep16_script.txt"))
     print(f"segments={len(segs)} total={total:.1f}s ({total / 60:.1f}분)")
     states = build_states(segs, total)
     if args.preview:
         f0 = int(args.start * FPS)
         states = states[f0:f0 + int(args.preview * FPS)]
-    work = os.path.join(HERE, ".work")
+    work = os.path.join(HERE, ".work_reels" if args.reels else ".work")
     os.makedirs(work, exist_ok=True)
-    write_srt(segs, os.path.join(HERE, "ep16.srt"))
+    write_srt(segs, os.path.join(HERE, name + ".srt"))
     wav = os.path.join(work, "music.wav")
     make_music(total, segs, wav)
     print("music done")
